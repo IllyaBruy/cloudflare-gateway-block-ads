@@ -3,7 +3,7 @@ name: Block ads update
 on:
   workflow_dispatch:
   schedule:
-    - cron: '0 * * * *'
+    - cron: '0 3 * * *'
   push:
     branches:
       - '**'
@@ -24,15 +24,16 @@ jobs:
           chmod +x block_ads.sh
           ./block_ads.sh
 
-      - name: Send Telegram notification on failure
+      - name: Notify Telegram on workflow failure
         if: failure()
-        uses: appleboy/telegram-action@master
-        with:
-          to: ${{ secrets.TELEGRAM_TO }}
-          token: ${{ secrets.TELEGRAM_TOKEN }}
-          message: |
-            🚨
-            Все поломалось!
-            О нет!
-            Cloudflare AdBlock не работает!
-            Скрипт не смог обновить списки!
+        env:
+          TG_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TG_CHAT_ID: ${{ secrets.TELEGRAM_TO }}
+        run: |
+          MSG="⚠️ Збій оновлення Cloudflare AdBlock%0A"
+          MSG+="Репозиторій: ${{ github.repository }}%0A"
+          MSG+="Гілка: ${{ github.ref_name }}%0A"
+          MSG+="Час: $(date -u '+%Y-%m-%d %H:%M:%S UTC')%0A"
+          MSG+="Лог: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          curl -s -X POST "https://api.telegram.org/bot${TG_TOKEN}/sendMessage" \
+            -d "chat_id=${TG_CHAT_ID}" -d "text=${MSG}"
